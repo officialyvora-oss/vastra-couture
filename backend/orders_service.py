@@ -4,7 +4,7 @@ from html import escape
 
 from fastapi import HTTPException
 
-from core import (db, logger, new_id, now, now_iso, get_settings, product_lock, notify_admin, security_log)
+from core import (db, env, logger, new_id, now, now_iso, get_settings, product_lock, notify_admin, security_log)
 from emailer import send_email, layout, site_url, email_admins
 from integrations import rzp, rzp_refund, sr, sr_rate, shiprocket_ready
 
@@ -217,10 +217,32 @@ async def after_order(order: dict):
                            f"<p>{escape(order['customer']['name'])} — ₹{order['total']}</p>{items_table(order)}",
                            key=f"admin-order-{order['id']}")
         await low_stock_check([i["product_id"] for i in order["items"]])
-        if shiprocket_ready():
-            await push_shipment(order["id"])
     except Exception as exc:
         logger.error("after_order: %s", type(exc).__name__)
+    if not shiprocket_ready():
+        await shipment_alert(order["id"], "Shiprocket is not connected yet, so this order was not sent for shipping.")
+        return
+    try:
+        sh = await push_shipment(order["id"])
+        if not sh.get("awb"):
+            await shipment_alert(order["id"], "Order reached Shiprocket but no courier/AWB was assigned.")
+    except Exception as exc:
+        detail = exc.detail if isinstance(exc, HTTPException) else "Unexpected error"
+        await shipment_alert(order["id"], f"Could not send order to Shiprocket: {detail}")
+
+
+async def shipment_alert(order_id: str, reason: str):
+    try:
+        await db.orders.update_one({"id": order_id}, {"$set": {"shipment.error": reason, "shipment.error_at": now_iso()}})
+        await notify_admin("shipment", f"Order #{short(order_id)}: {reason}", order_id)
+        link = site_url(f"/{env('ADMIN_PATH')}/orders/{order_id}")
+        await email_admins(f"Shipment needs attention — order #{short(order_id)}", "Order abhi ship nahi hua",
+                           f"<p>Order <b>#{short(order_id)}</b>: {escape(reason)}</p>"
+                           f"<p>Please open the order in admin and use “Push to Shiprocket”.</p>"
+                           f"<p><a href='{link}' style='color:#581825'>Open order in admin</a></p>",
+                           key=f"ship-alert-{order_id}-{len(reason)}")
+    except Exception as exc:
+        logger.error("shipment_alert: %s", type(exc).__name__)
 
 
 async def low_stock_check(product_ids: list[str]):
@@ -267,7 +289,7 @@ async def push_shipment(order_id: str) -> dict:
         res = await sr("POST", "/courier/assign/awb", json=body)
         data = (res.get("response") or {}).get("data") or {}
         if data.get("awb_code"):
-            sh.update(awb=data["awb_code"], courier=data.get("courier_name", ""))
+            sh.update(awb=data["awb_code"], courier=data.get("courier_name", ""), error="")
             await db.orders.update_one({"id": order_id}, {"$set": {"shipment": sh}})
             try:
                 await sr("POST", "/courier/generate/pickup", json={"shipment_id": [sh["shipment_id"]]})

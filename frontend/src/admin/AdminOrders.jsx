@@ -69,6 +69,7 @@ export function OrderDetail({ base }) {
           </div>
           <div className={A.card} data-testid="shipment-card">
             <h2 className="mb-3 flex items-center gap-2 font-semibold"><Truck size={20} /> Shipment (Shiprocket)</h2>
+            {sh.error && !sh.awb && <p className="mb-3 rounded-lg border border-[var(--warn)]/40 bg-[#FBEFE7] p-3 text-sm text-[var(--warn)]" role="alert" data-testid="shipment-error">{sh.error}</p>}
             {sh.shipment_id ? (
               <div className="space-y-1 text-sm">
                 <p>Shiprocket order: {sh.sr_order_id} · Shipment: {sh.shipment_id}</p>

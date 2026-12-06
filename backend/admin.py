@@ -11,7 +11,7 @@ from admin_auth import require_admin
 from core import (db, audit, new_id, now_iso, get_settings, SETTINGS_DEFAULTS, CATEGORIES, OCCASIONS, product_lock,
                   security_log)
 from integrations import rzp_refund, sr, shiprocket_ready, razorpay_ready
-from orders_service import push_shipment, set_status, release, apply_tracking, low_stock_check, short
+from orders_service import push_shipment, shipment_alert, set_status, release, apply_tracking, low_stock_check, short
 from storage import APP_NAME, put_object
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
@@ -307,13 +307,20 @@ async def order_status(oid: str, body: StatusIn, admin: dict = Depends(require_a
             await push_shipment(oid)
             await audit(admin, "order.push_shipment", oid)
         except HTTPException as e:
+            await shipment_alert(oid, f"Could not send order to Shiprocket: {e.detail}")
             return {"ok": True, "warning": f"Status updated, lekin shipment push nahi hua: {e.detail}"}
     return {"ok": True}
 
 
 @router.post("/orders/{oid}/push-shipment")
 async def order_push(oid: str, admin: dict = Depends(require_admin)):
-    sh = await push_shipment(oid)
+    try:
+        sh = await push_shipment(oid)
+    except HTTPException as e:
+        await shipment_alert(oid, f"Could not send order to Shiprocket: {e.detail}")
+        raise
+    if not sh.get("awb"):
+        await shipment_alert(oid, "Order reached Shiprocket but no courier/AWB was assigned.")
     await audit(admin, "order.push_shipment", oid, {"awb": sh.get("awb")})
     return sh
 

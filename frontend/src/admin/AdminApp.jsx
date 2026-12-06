@@ -322,8 +322,16 @@ export default function AdminApp() {
   }, [nav]);
   useEffect(() => {
     if (!me) return;
-    const reset = () => { clearTimeout(timer.current); timer.current = setTimeout(() => logout("Logged out after 30 minutes of inactivity."), 30 * 60 * 1000); };
-    const evs = ["mousemove", "keydown", "click", "touchstart"];
+    let lastPing = Date.now();
+    const reset = () => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => logout("Logged out after 30 minutes of inactivity."), 30 * 60 * 1000);
+      if (Date.now() - lastPing > 4 * 60 * 1000) {
+        lastPing = Date.now();
+        api.get("/admin/auth/me").catch((e) => { if (e?.response?.status === 404) logout("Session expired — please sign in again."); });
+      }
+    };
+    const evs = ["mousemove", "keydown", "click", "touchstart", "input", "scroll"];
     evs.forEach((e) => window.addEventListener(e, reset, { passive: true })); reset();
     return () => { clearTimeout(timer.current); evs.forEach((e) => window.removeEventListener(e, reset)); };
   }, [me, logout]);
