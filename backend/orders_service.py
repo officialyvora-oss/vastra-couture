@@ -117,8 +117,9 @@ async def finalize(co: dict, payment_id: str, source: str) -> dict | None:
     existing = await db.orders.find_one({"checkout_id": co["id"]}, {"_id": 0})
     if existing:
         return existing
-    prev = await db.checkouts.find_one_and_update({"id": co["id"], "status": {"$in": ["pending", "expired", "failed"]}},
-                                                  {"$set": {"status": "finalizing"}})
+    prev = await db.checkouts.find_one_and_update(
+        {"id": co["id"], "status": {"$in": ["pending", "expired", "failed", "cancelled"]}},
+        {"$set": {"status": "finalizing"}})
     if not prev:
         for _ in range(10):
             await asyncio.sleep(0.5)
@@ -126,17 +127,32 @@ async def finalize(co: dict, payment_id: str, source: str) -> dict | None:
             if existing:
                 return existing
         return None
+    state = {"reserved_again": False}
+    try:
+        return await _finalize_claimed(co, prev, payment_id, source, state)
+    except Exception:
+        # Never leave a paid checkout stuck in "finalizing": restore so a retry or webhook can complete it.
+        if state["reserved_again"]:
+            await release(co["lines"])
+        await db.checkouts.update_one({"id": co["id"], "status": "finalizing"}, {"$set": {"status": prev["status"]}})
+        await db.payment_events.insert_one({"id": new_id(), "event": "finalize_error", "checkout_id": co["id"],
+                                            "source": source, "at": now_iso()})
+        raise
+
+
+async def _finalize_claimed(co: dict, prev: dict, payment_id: str, source: str, state: dict) -> dict | None:
     pay = await rzp("GET", f"/payments/{payment_id}")
     if pay.get("order_id") != co["razorpay_order_id"] or int(pay.get("amount", 0)) != co["total"] * 100:
-        await db.checkouts.update_one({"id": co["id"]}, {"$set": {"status": prev["status"]}})
         await security_log("payment_mismatch", checkout_id=co["id"], source=source)
         raise HTTPException(400, "Payment details match nahi hue.")
     if pay.get("status") == "authorized":
         pay = await rzp("POST", f"/payments/{payment_id}/capture", json={"amount": co["total"] * 100, "currency": "INR"})
     if pay.get("status") != "captured":
-        await db.checkouts.update_one({"id": co["id"]}, {"$set": {"status": prev["status"]}})
         raise HTTPException(402, "Payment abhi confirm nahi hua.")
-    if prev["status"] in ("expired", "failed") and not await reserve(co["lines"]):
+    released = prev["status"] in ("expired", "failed", "cancelled")
+    if released:
+        state["reserved_again"] = await reserve(co["lines"])
+    if released and not state["reserved_again"]:
         await rzp_refund(payment_id, co["total"] * 100, f"stockfail-{co['id']}")
         await db.checkouts.update_one({"id": co["id"]}, {"$set": {"status": "refunded_no_stock"}})
         await db.payment_events.insert_one({"id": new_id(), "event": "auto_refund_stock", "checkout_id": co["id"],

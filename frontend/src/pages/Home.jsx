@@ -60,7 +60,7 @@ export default function Home() {
       <section className="relative isolate overflow-hidden grain" data-testid="hero-section">
         <img src={HERO} alt="Woman in festive Indian ethnic wear" className="reveal absolute inset-0 -z-10 h-full w-full object-cover object-[72%_30%] md:object-[60%_35%]" fetchpriority="high" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#FDFBF7]/95 via-[#FDFBF7]/70 to-[#FDFBF7]/20 md:bg-gradient-to-r md:from-[#FDFBF7]/95 md:via-[#FDFBF7]/60 md:to-transparent" />
-        <div className="mx-auto flex min-h-[78vh] max-w-7xl items-center px-5 py-20 lg:px-8">
+        <div className="mx-auto flex min-h-[78vh] max-w-7xl items-end px-5 py-16 md:items-center md:py-20 lg:px-8">
           <div className="max-w-xl">
             <p className="eyebrow fade-in mb-4 flex items-center gap-2"><DiyaIcon size={18} /> Vastra Couture · Moni Mishra</p>
             <h1 className="h-display fade-in d1 text-4xl text-[var(--wine)] sm:text-5xl lg:text-6xl" data-testid="hero-headline">{t("heroTitle")}</h1>

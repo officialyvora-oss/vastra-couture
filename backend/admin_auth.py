@@ -175,11 +175,14 @@ async def setup_request(body: SetupReq, request: Request):
                                       "expires_at": (now() + timedelta(minutes=15)).isoformat(),
                                       "expires_at_dt": now() + timedelta(minutes=15)})
     link = site_url(f"/{env('ADMIN_PATH')}/setup?token={token}")
-    await send_email(to=[email], subject="Vastra Couture admin: set your password",
+    sent = await send_email(to=[email], subject="Vastra Couture admin: set your password",
                      html=layout("Admin password set karein",
                                  f"<p>Is link se apna admin password aur authenticator set karein. Link 15 minute mein expire "
                                  f"ho jayega aur sirf ek baar kaam karega.</p><p><a href='{link}' style='color:#581825'>Set up admin access</a></p>"
                                  "<p>Agar aapne yeh request nahi ki, toh is email ko ignore karein.</p>"))
+    if not sent:
+        await security_log("admin_setup_email_failed", request, email=mask_email(email))
+        raise HTTPException(503, "Email abhi nahi ja paya. Please 2-3 minute baad dobara try karein.")
     return msg
 
 

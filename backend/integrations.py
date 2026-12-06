@@ -24,8 +24,12 @@ def _rzp_auth():
 async def rzp(method: str, path: str, json: dict | None = None, headers: dict | None = None) -> dict:
     if not razorpay_ready():
         raise HTTPException(503, "Online payment abhi set up ho raha hai — please try again soon.")
-    async with httpx.AsyncClient(timeout=TIMEOUT) as c:
-        r = await c.request(method, f"{RZP_BASE}{path}", auth=_rzp_auth(), json=json, headers=headers)
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT) as c:
+            r = await c.request(method, f"{RZP_BASE}{path}", auth=_rzp_auth(), json=json, headers=headers)
+    except httpx.HTTPError as exc:
+        logger.error("Razorpay network error: %s", type(exc).__name__)
+        raise HTTPException(502, "Payment service se baat nahi ho payi. Please try again.")
     if r.status_code >= 400:
         logger.error("Razorpay %s %s -> %s", method, path.split("/")[1], r.status_code)
         raise HTTPException(502, "Payment service se baat nahi ho payi. Please try again.")
@@ -66,6 +70,14 @@ async def sr(method: str, path: str, retry: bool = True, **kwargs) -> dict:
     if not shiprocket_ready():
         raise HTTPException(503, "Shipping service abhi connect nahi hua hai.")
     t = datetime.now(timezone.utc)
+    try:
+        return await _sr_call(method, path, retry, t, **kwargs)
+    except httpx.HTTPError as exc:
+        logger.error("Shiprocket network error: %s", type(exc).__name__)
+        raise HTTPException(502, "Shipping service se connect nahi ho paya.")
+
+
+async def _sr_call(method: str, path: str, retry: bool, t, **kwargs) -> dict:
     async with httpx.AsyncClient(timeout=TIMEOUT) as c:
         if not _sr["token"] or t >= _sr["exp"]:
             r = await c.post(f"{SR_BASE}/auth/login",

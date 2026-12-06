@@ -136,14 +136,19 @@ async def initiate(body: InitiateIn, request: Request):
         await db.checkouts.insert_one(co.copy())
     except Exception:
         raise HTTPException(409, "Aapka checkout already chal raha hai. Please wait.")
-    if not await reserve(lines):
+    try:
+        reserved = await reserve(lines)
+    except Exception:
+        await db.checkouts.update_one({"id": co["id"]}, {"$set": {"status": "stock_failed"}})
+        raise
+    if not reserved:
         await db.checkouts.update_one({"id": co["id"]}, {"$set": {"status": "stock_failed"}})
         raise HTTPException(409, {"message": "Sorry, koi item abhi-abhi sold out ho gaya. Bag update kar diya gaya hai.",
                                   "problems": [{"variant_id": l["variant_id"], "reason": "check"} for l in lines]})
     try:
         ro = await rzp("POST", "/orders", json={"amount": total * 100, "currency": "INR", "receipt": co["id"][:40],
                                                 "notes": {"checkout_id": co["id"]}})
-    except HTTPException:
+    except Exception:
         await release(lines)
         await db.checkouts.update_one({"id": co["id"]}, {"$set": {"status": "gateway_failed"}})
         raise
