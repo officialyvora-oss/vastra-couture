@@ -1,0 +1,124 @@
+{
+  "project_name": "Vastra Couture",
+  "founder": "Moni Mishra (Instagram: @vastra_couture_24)",
+  "tagline": "Where tradition meets elegance",
+  "brand_essence": "Hinglish, warm, celebratory, personal boutique vibe with 'DM for your dream dress' energy. Festive craftsmanship without costume-y feel or sterile corporate minimalism.",
+  "theme": "light",
+  "target_audience": "Indian women 20-40 buying for festive celebrations, weddings, sangeet, and intimate family gatherings.",
+  "typography": {
+    "google_fonts_url": "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Martel:wght@600;700&display=swap",
+    "hindi_heading": "Martel, serif",
+    "latin_heading": "Cormorant Garamond, serif",
+    "body_and_ui": "Baloo 2, cursive, sans-serif",
+    "typesetting_rules": {
+      "heading_line_height": "leading-snug (1.3 for Devanagari headings)",
+      "body_line_height": "leading-relaxed (1.7 for Devanagari and Hinglish body copy)",
+      "hindi_body_size_rule": "Hindi body copy rendered 1-2px larger than standard Latin text for optimal Devanagari legibility",
+      "h1_hero_max_size": "text-4xl sm:text-5xl lg:text-6xl tracking-tight font-serif",
+      "h2_section_size": "text-2xl sm:text-3xl lg:text-4xl font-serif",
+      "h3_card_title_size": "text-lg sm:text-xl font-medium",
+      "overline_tag_size": "text-xs font-semibold uppercase tracking-[0.2em] text-[#A67C37]"
+    }
+  },
+  "colors": {
+    "palette_name": "Royal Zari & Muted Cream (Gold, Beige & Deep Wine)",
+    "background_base": "#FDFBF7",
+    "background_cream_secondary": "#F7F2EA",
+    "background_beige_subtle": "#EFE8DC",
+    "primary_gold": "#C59B27",
+    "gold_rich": "#B5891C",
+    "gold_champagne": "#DFC07B",
+    "gold_border": "#E3D3B4",
+    "beige_accent": "#E8DEC8",
+    "brand_deep_wine": "#581825",
+    "brand_wine_hover": "#44111B",
+    "crimson_pink_accent": "#B82E47",
+    "text_primary": "#2D241E",
+    "text_muted": "#6E6259",
+    "text_on_dark": "#FFFFFF",
+    "success_stock": "#2E7D32",
+    "urgency_stock": "#D9534F",
+    "shadow_warm": "0 8px 24px -4px rgba(181, 137, 28, 0.12)"
+  },
+  "patterns_and_textures": {
+    "jaali_lattice_svg": "Subtle 24px isometric floral jaali lattice stroke at 4% to 8% opacity on hero and section accents",
+    "handmade_paper_grain": "CSS grain overlay using radial-gradient and micro noise on #FDFBF7 backdrop",
+    "divider_style": "Thin gold stroke (1px #E3D3B4) centered with small rotated diamond SVG (◆) or miniature diya motif",
+    "card_corners": "Arched top radius (rounded-t-[20px] rounded-b-[10px]) or consistent 10px-12px organic soft corners",
+    "badge_styles": "Price-tag and ribbon badges with gold foil outline: 'Festive Edit', 'Just Restocked', 'Only 2 Left', 'Handcrafted'"
+  },
+  "custom_svg_brand_icons": {
+    "hanger": "Custom SVG of royal arched hanger with boutique knot — used for 'New Arrivals'",
+    "price_tag": "Delicate parchment tag with thread loop — used for 'Special Offers / Edits'",
+    "diya": "Traditional terracotta/brass clay lamp with golden flame — used for 'Festive Edit' & About mark",
+    "needle_thread": "Slender golden needle with flowing raw-silk thread — used for 'Handcrafted / Custom Fit'",
+    "spool": "Wooden thread spool (charkha spool motif) — used for 'Our Heritage Craft'"
+  },
+  "navigation_and_header": {
+    "style": "Sticky header with glassmorphism over cream bg (`backdrop-blur-md bg-[#FDFBF7]/90 border-b border-[#E3D3B4] z-50`)",
+    "desktop_layout": "Brand logo and Hindi 'वस्त्र' mark on left with tagline 'Where tradition meets elegance' directly beneath; Centered links: Shop by Category (Kurtas, Kurti Sets, Sharara & Gharara, Dupattas, Festive Wear), Occasions (Festive, Wedding, Everyday), New Arrivals, Our Story; Right utilities: Search bar toggle, Language toggle (EN / हिंदी), Wishlist heart with badge count, Slide-out Bag button with item counter",
+    "mobile_layout": "Centered logo with tagline, Hamburger menu drawer trigger on left, Search and Cart icons on right; Floating WhatsApp 'DM for Dress' pill at bottom right",
+    "drawer_navigation": "Slide-in drawer from left featuring category links, founder note 'Curated by Moni Mishra', direct WhatsApp assist button and Instagram link"
+  },
+  "pages_and_flows": {
+    "home_page": {
+      "hero_section": "Cinematic full-width banner with Cormorant Garamond / Martel headline: 'त्योहारों की रौनक, परंपरा की शान' / 'Drape yourself in royal heritage', subtle cream gradient overlay, primary CTA 'Explore New Collection', secondary WhatsApp DM CTA",
+      "trust_strip": "Authentic boutique trust bar: Pan-India Free Shipping over ₹1999, Custom Fitting Support, 7-Day Easy Returns, Instant WhatsApp Stylist Chat",
+      "occasions_strip": "Curated occasion cards (Festive Pooja, Sangeet & Weddings, Everyday Grace) with arched image frames",
+      "just_restocked_row": "Horizontal carousel / grid with 'Just Restocked' golden tag badges and real-time inventory counts",
+      "moni_mishra_story_banner": "Warm founder message with portrait placeholder, small Diya insignia, and 'DM @vastra_couture_24 for custom sizing' callout",
+      "real_customers_gallery": "Instagram community gallery showing real women styled in Vastra Couture with hashtag #VastraVibe",
+      "newsletter_and_dm": "Hinglish newsletter & VIP broadcast invite with gold border and diya icon"
+    },
+    "shop_and_catalog": {
+      "filters": "Filter drawer / desktop sidebar: Category, Occasion, Color swatch, Size (XS to 3XL), Fabric (Chanderi, Silk, Georgette, Organza, Cotton-Mulmul), Price range slider",
+      "sorting": "Popularity, Newest First, Price: Low to High, Price: High to Low",
+      "product_card": "Aspect ratio 3:4, secondary image reveal on hover, gold badge for 'Festive Edit' / 'Only 2 Left', swatch dots for per-colour views, price with strikethrough MRP, wishlist heart icon, fast quick-view modal"
+    },
+    "product_detail_page": {
+      "above_fold": "Swipeable high-resolution gallery with zoom preview, dual action 'Add to Bag' & 'Buy Now (Instant Checkout)'",
+      "details": "Fabric composition, Zari work type, Lining details, Wash care instructions, Model dimensions & fit advice",
+      "size_guide_modal": "Comprehensive Indian measurement chart in inches & cm (Bust, Waist, Hip, Kurta Length) with 'How to measure' guide",
+      "inventory_badge": "Dynamic stock pulse: 'In Stock' (Green), 'Only 2 Left in Stock' (Warm Gold/Amber), or 'Made to Order / DM on WhatsApp'",
+      "matching_styling_suggestions": "Boutique recommendation carousel 'Complete the Look' (Matching Dupatta, Potli Bag, Statement Earrings)"
+    },
+    "bag_and_checkout": {
+      "bag_drawer": "Slide-out right drawer with item quantity stepper, order notes for custom alterations, coupon code input (e.g. FESTIVE10), free shipping progress bar",
+      "checkout": "Seamless 1-page Guest Checkout (no forced login). Pincode delivery lookup with auto estimated date, Razorpay online payment integration mock with UPI, Card, NetBanking and COD options",
+      "order_confirmation": "Celebratory festive screen with Order ID, WhatsApp tracking link, and printable invoice summary",
+      "order_tracking_lookup": "Self-service order tracking lookup page by Order ID and Phone Number"
+    },
+    "admin_panel": {
+      "route": "/admin",
+      "security": "Admin credentials login with 6-digit Authenticator MFA code simulation",
+      "features": "Revenue summary dashboard, Inventory manager with SKU variants & stock alerts, Order processing (Pending, Packed, Shipped, Delivered), Promo discount code generator, Refund manager, Audit log history"
+    }
+  },
+  "curated_image_assets": {
+    "hero_banner": "https://images.unsplash.com/photo-1668371459824-094a960a227d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwyfHxpbmRpYW4lMjBmZXN0aXZlJTIwbGVoZW5nYSUyMGR1cGF0dGElMjBldGhuaWN8ZW58MHx8fHwxNzk2NTc2MTY5fDA&ixlib=rb-4.1.0&q=85",
+    "occasion_wedding_lehenga": "https://images.unsplash.com/photo-1735052713120-2323c8ac72e9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwzfHxpbmRpYW4lMjBmZXN0aXZlJTIwbGVoZW5nYSUyMGR1cGF0dGElMjBldGhuaWN8ZW58MHx8fHwxNzk2NTc2MTY5fDA&ixlib=rb-4.1.0&q=85",
+    "occasion_festive_bridal": "https://images.unsplash.com/photo-1677691257363-eebd2abeafec?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBmZXN0aXZlJTIwbGVoZW5nYSUyMGR1cGF0dGElMjBldGhuaWN8ZW58MHx8fHwxNzk2NTc2MTY5fDA&ixlib=rb-4.1.0&q=85",
+    "product_kurti_set_yellow": "https://images.unsplash.com/photo-1760287363878-1a09af715b80?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHw0fHxpbmRpYW4lMjBldGhuaWMlMjB3ZWFyJTIwd29tZW4lMjBzYXJlZSUyMGt1cnRpfGVufDB8fHx8MTc5NjU3NjE2OXww&ixlib=rb-4.1.0&q=85",
+    "product_red_regal_sari": "https://images.unsplash.com/photo-1646979200020-941e1deb2670?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBldGhuaWMlMjB3ZWFyJTIwd29tZW4lMjBzYXJlZSUyMGt1cnRpfGVufDB8fHx8MTc5NjU3NjE2OXww&ixlib=rb-4.1.0&q=85",
+    "product_pink_festive_set": "https://images.unsplash.com/photo-1733937140732-2cc70a1d7017?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHw0fHxpbmRpYW4lMjBmZXN0aXZlJTIwbGVoZW5nYSUyMGR1cGF0dGElMjBldGhuaWN8ZW58MHx8fHwxNzk2NTc2MTY5fDA&ixlib=rb-4.1.0&q=85",
+    "craft_handloom_weaving": "https://images.unsplash.com/photo-1640292343595-889db1c8262e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwxfHx0cmFkaXRpb25hbCUyMGhhbmRjcmFmdGVkJTIwdGV4dGlsZSUyMGZhYnJpYyUyMGluZGlhbnxlbnwwfHx8fDE3OTY1NzYxNjl8MA&ixlib=rb-4.1.0&q=85",
+    "craft_banarasi_fabric": "https://images.unsplash.com/photo-1717585679395-bbe39b5fb6bc?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwzfHx0cmFkaXRpb25hbCUyMGhhbmRjcmFmdGVkJTIwdGV4dGlsZSUyMGZhYnJpYyUyMGluZGlhbnxlbnwwfHx8fDE3OTY1NzYxNjl8MA&ixlib=rb-4.1.0&q=85",
+    "craft_zari_detail": "https://images.unsplash.com/photo-1717586756136-d9a3eeb1fa6f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwyfHx0cmFkaXRpb25hbCUyMGhhbmRjcmFmdGVkJTIwdGV4dGlsZSUyMGZhYnJpYyUyMGluZGlhbnxlbnwwfHx8fDE3OTY1NzYxNjl8MA&ixlib=rb-4.1.0&q=85",
+    "customer_community_1": "https://images.pexels.com/photos/30193764/pexels-photo-30193764.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+    "customer_community_2": "https://images.pexels.com/photos/7920055/pexels-photo-7920055.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+  },
+  "instructions_to_main_agent": {
+    "file_structure_reminder": "This repository uses standard JavaScript (.js / .jsx), NOT TypeScript (.tsx). Use .js for all components and pages.",
+    "testing_data_testids": "Every button, filter, input, modal trigger, card, swatch, checkout element, and tracking search must contain descriptive kebab-case data-testid attributes (e.g. data-testid='hero-shop-all-btn', data-testid='add-to-bag-button', data-testid='language-toggle-btn', data-testid='quick-whatsapp-float').",
+    "background_rule": "NEVER use fully transparent backgrounds on dropdowns, slide drawers, floating navbars, or modals. Always enforce bg-[#FDFBF7] or frosted glass with rich opacity (e.g. bg-[#FDFBF7]/95 backdrop-blur-md) so text never collides with page contents.",
+    "guest_checkout_rule": "No customer login or signup screens. Keep it strictly frictionless guest checkout with localized Indian addresses (Pincode, City, State dropdown) and local storage saved Wishlist.",
+    "bilingual_support": "Implement English/Hindi toggle in header that switches key labels, greetings, and button texts seamlessly (e.g., 'Add to Bag' / 'थैले में डालें', 'Where tradition meets elegance' / 'जहाँ परंपरा और लालित्य का संगम हो').",
+    "mock_disclosure": "Online Razorpay payments, pincode delivery estimation logic, and WhatsApp direct messaging are fully interactive functional mocks in the frontend prototype with realistic confirmations."
+  },
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "Avoid AI slop: Do not use standard purple/blue tech gradients or generic SaaS cards. Maintain the warm royal cream, gold, and deep wine Indian boutique aesthetic.",
+    "Strict typography discipline: Never use Inter or generic sans for headings. Use Cormorant Garamond for Latin titles, Martel for Hindi headers, and Baloo 2 for body and numbers.",
+    "Touch targets and accessibility: All buttons, icons, and drawer triggers must be at least 44px tap target size to adhere to WCAG AA mobile standards.",
+    "Layered depth: Use soft golden shadows, delicate 1px border strokes (#E3D3B4), and tasteful jaali geometric motifs instead of flat borderless designs."
+  ]
+}
