@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { api, img, inr, errMsg } from "@/lib/api";
 import { A, useFetch, run, PageHead, Pager } from "@/admin/ui";
 
-const CATS = [["kurtas", "Kurtas"], ["kurti-sets", "Kurti Sets"], ["sharara-gharara", "Sharara & Gharara"], ["dupattas", "Dupattas"], ["festive-wear", "Festive Wear"]];
 const OCCS = [["festive", "Festive"], ["wedding", "Wedding"], ["everyday", "Everyday"]];
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "Free Size"];
 const BADGES = [["", "No badge"], ["new", "New"], ["restocked", "Restocked"], ["festive", "Festive Edit"]];
@@ -14,6 +13,7 @@ export function ProductsList({ base }) {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [d] = useFetch("/admin/products", { q, page });
+  const [cats] = useFetch("/admin/categories");
   return (
     <div data-testid="admin-products">
       <PageHead title="Products">
@@ -31,7 +31,7 @@ export function ProductsList({ base }) {
               <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-[var(--cream)]">{cover && <img src={img(cover)} alt="" className="h-full w-full object-cover" />}</div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{p.name} {!p.is_active && <span className="ml-2 rounded bg-[var(--beige)] px-2 text-xs font-normal">Hidden</span>}</p>
-                <p className="text-sm text-[var(--muted)]">{CATS.find((c) => c[0] === p.category)?.[1]} · {inr(p.price)} · {p.colors.length} colour(s)</p>
+                <p className="text-sm text-[var(--muted)]">{cats?.find((c) => c.slug === p.category)?.name || p.category} · {inr(p.price)} · {p.colors.length} colour(s)</p>
               </div>
               <div className="text-right text-sm"><p>{total} in stock</p>{out > 0 && <p className="text-[var(--warn)]">{out} variant(s) sold out</p>}</div>
             </Link>
@@ -43,7 +43,7 @@ export function ProductsList({ base }) {
   );
 }
 
-const blank = () => ({ name: "", name_hi: "", description: "", description_hi: "", fabric: "", fabric_hi: "", care: "", care_hi: "", category: "", occasions: [], price: "", mrp: "", badge: "new", weight_kg: "0.5", is_active: true, matching_ids: [] });
+const blank = () => ({ name: "", description: "", fabric: "", care: "", category: "", occasions: [], price: "", mrp: "", badge: "new", weight_kg: "0.5", is_active: true, show_size_guide: true, matching_ids: [] });
 
 function ImageStrip({ images, onChange, testid }) {
   const [busy, setBusy] = useState(false);
@@ -85,6 +85,8 @@ function ImageStrip({ images, onChange, testid }) {
   );
 }
 
+export { ImageStrip };
+
 export function ProductForm({ base }) {
   const { id } = useParams();
   const nav = useNavigate();
@@ -96,6 +98,7 @@ export function ProductForm({ base }) {
   const [errs, setErrs] = useState([]);
   const [saving, setSaving] = useState(false);
   const [all] = useFetch("/admin/products", { page: 1 });
+  const [cats] = useFetch("/admin/categories");
   const [slug, setSlug] = useState("");
 
   useEffect(() => {
@@ -118,7 +121,7 @@ export function ProductForm({ base }) {
   const save = async (e) => {
     e.preventDefault();
     const er = [];
-    if (f.name.trim().length < 2) er.push("Product name likhiye (English).");
+    if (f.name.trim().length < 2) er.push("Product name likhiye.");
     if (!f.category) er.push("Category select kariye.");
     if (!(+f.price > 0)) er.push("Price daaliye.");
     if (f.mrp && +f.mrp < +f.price) er.push("MRP price se kam nahi ho sakta.");
@@ -136,7 +139,7 @@ export function ProductForm({ base }) {
     }));
     const body = {
       ...f, name: f.name.trim(), price: +f.price, mrp: f.mrp ? +f.mrp : null, weight_kg: +f.weight_kg || 0.5,
-      colors: colors.map(({ name, name_hi, hex, images }) => ({ name: name.trim(), name_hi: name_hi.trim(), hex, images })), variants,
+      colors: colors.map(({ name, hex, images }) => ({ name: name.trim(), hex, images })), variants,
     };
     setSaving(true);
     const r = await run(() => (id ? api.put(`/admin/products/${id}`, body) : api.post("/admin/products", body)), id ? "Product updated" : "Product created");
@@ -166,10 +169,10 @@ export function ProductForm({ base }) {
 
       <section className={`${A.card} grid gap-4 md:grid-cols-2`}>
         <h2 className="font-semibold md:col-span-2">1. Basic details</h2>
-        {input("name", "Name (English) *", { maxLength: 120 })}
-        {input("name_hi", "Name (Hindi)", { maxLength: 200, placeholder: "e.g. गोटा पट्टी कुर्ता" })}
+        <div className="md:col-span-2">{input("name", "Product name *", { maxLength: 120, placeholder: "e.g. Mustard Gota Patti Kurta Set" })}</div>
         <div><label className="label" htmlFor="pf-category">Category *</label>
-          <select id="pf-category" className="field" value={f.category} onChange={set("category")} data-testid="pf-category"><option value="">Select…</option>{CATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+          <select id="pf-category" className="field" value={f.category} onChange={set("category")} data-testid="pf-category"><option value="">Select…</option>{(cats || []).filter((c) => c.active).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select>
+          <p className="mt-1 text-xs text-[var(--muted)]">Need a new one (e.g. Sarees)? Add it under “Categories”.</p></div>
         <div><span className="label">Occasions</span>
           <div className="flex flex-wrap gap-3">{OCCS.map(([v, l]) => (
             <label key={v} className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-[var(--gold-rich)]" checked={f.occasions.includes(v)} onChange={(e) => setF({ ...f, occasions: e.target.checked ? [...f.occasions, v] : f.occasions.filter((x) => x !== v) })} data-testid={`pf-occ-${v}`} />{l}</label>))}</div></div>
@@ -178,14 +181,15 @@ export function ProductForm({ base }) {
         <div><label className="label" htmlFor="pf-badge">Badge</label>
           <select id="pf-badge" className="field" value={f.badge} onChange={set("badge")} data-testid="pf-badge">{BADGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         {input("weight_kg", "Package weight (kg) for shipping", { inputMode: "decimal", onChange: (e) => setF({ ...f, weight_kg: e.target.value.replace(/[^\d.]/g, "") }) })}
-        <label className="flex min-h-[44px] items-center gap-2 text-sm md:col-span-2"><input type="checkbox" className="h-5 w-5 accent-[var(--gold-rich)]" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} data-testid="pf-active" /> Visible in shop</label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-[var(--gold-rich)]" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} data-testid="pf-active" /> Visible in shop</label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-[var(--gold-rich)]" checked={f.show_size_guide} onChange={(e) => setF({ ...f, show_size_guide: e.target.checked })} data-testid="pf-size-guide" /> Show size guide on this product (only if size guide is switched on in Store settings)</label>
       </section>
 
       <section className={`${A.card} grid gap-4 md:grid-cols-2`}>
         <h2 className="font-semibold md:col-span-2">2. Description, fabric & care</h2>
-        {area("description", "Description (English)")}{area("description_hi", "Description (Hindi)")}
-        {input("fabric", "Fabric (English), e.g. Chanderi silk", { maxLength: 60 })}{input("fabric_hi", "Fabric (Hindi)", { maxLength: 200 })}
-        {area("care", "Care instructions (English)")}{area("care_hi", "Care instructions (Hindi)")}
+        <div className="md:col-span-2">{area("description", "Description")}</div>
+        {input("fabric", "Fabric, e.g. Chanderi silk", { maxLength: 60 })}
+        {area("care", "Care instructions")}
       </section>
 
       <section className={`${A.card} space-y-5`}>
@@ -194,9 +198,8 @@ export function ProductForm({ base }) {
         <p className="text-sm text-[var(--muted)]">Each colour has its own photos. First photo = cover, second photo shows on hover.</p>
         {colors.map((c, ci) => (
           <div key={c.key} className="space-y-3 rounded-xl border border-[var(--gold-line)] bg-[var(--bg)] p-4" data-testid={`pf-colour-${ci}`}>
-            <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+            <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]">
               <div><label className="label" htmlFor={`cn-${c.key}`}>Colour name *</label><input id={`cn-${c.key}`} className="field" maxLength={40} value={c.name} onChange={(e) => setColor(c.key, { name: e.target.value })} placeholder="e.g. Mustard" data-testid={`pf-colour-name-${ci}`} /></div>
-              <div><label className="label" htmlFor={`ch-${c.key}`}>Colour name (Hindi)</label><input id={`ch-${c.key}`} className="field" maxLength={40} value={c.name_hi} onChange={(e) => setColor(c.key, { name_hi: e.target.value })} placeholder="e.g. सरसों पीला" /></div>
               <div><label className="label" htmlFor={`cx-${c.key}`}>Swatch</label><input id={`cx-${c.key}`} type="color" className="h-12 w-16 cursor-pointer rounded-lg border border-[var(--gold-line)]" value={c.hex} onChange={(e) => setColor(c.key, { hex: e.target.value.toUpperCase() })} data-testid={`pf-colour-hex-${ci}`} /></div>
               <button type="button" className="icon-btn text-[var(--warn)]" disabled={colors.length === 1} onClick={() => { if (window.confirm("Remove this colour and its stock?")) setColors((cs) => cs.filter((x) => x.key !== c.key)); }} aria-label="Remove colour" data-testid={`pf-colour-remove-${ci}`}><Trash2 size={18} /></button>
             </div>

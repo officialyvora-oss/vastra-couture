@@ -1,23 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Search, ShoppingBag, Heart, Menu, X, ChevronDown, Truck } from "lucide-react";
+import { Search, ShoppingBag, Heart, Menu, X, ChevronDown, Truck, User } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Logo } from "@/components/brand/Logo";
 import { HangerIcon, DiyaIcon, WhatsAppIcon } from "@/components/brand/BrandIcons";
-import { useLang, CATS, OCCS } from "@/lib/i18n";
+import { useLang, OCCS } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { waLink } from "@/lib/api";
-
-function LangToggle() {
-  const { lang, setLang, t } = useLang();
-  return (
-    <button onClick={() => setLang(lang === "en" ? "hi" : "en")} data-testid="language-toggle-btn"
-      className="min-h-[44px] rounded-full border border-[var(--gold-line)] px-3 text-sm font-medium transition-colors duration-500 hover:bg-[var(--beige)]"
-      aria-label={lang === "en" ? "Switch to Hindi" : "Switch to English"}>
-      {t("langToggle")}
-    </button>
-  );
-}
 
 function Dropdown({ label, items, testid }) {
   const [open, setOpen] = useState(false);
@@ -59,7 +48,7 @@ function SearchBar({ onClose }) {
 
 export function Header() {
   const { t } = useLang();
-  const { count, setBagOpen, wishlist } = useStore();
+  const { count, setBagOpen, wishlist, categories } = useStore();
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -70,13 +59,13 @@ export function Header() {
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
-  const cats = CATS.map((c) => [`/category/${c}`, t(`cat_${c}`)]);
+  const cats = categories.map((c) => [`/category/${c.slug}`, c.name]);
   const occs = OCCS.map((o) => [`/occasion/${o}`, t(`occ_${o}`)]);
 
   return (
     <header className={`sticky top-0 z-40 linen transition-shadow duration-700 ${scrolled ? "shadow-[0_6px_20px_-12px_rgba(122,92,20,.35)]" : ""}`} data-testid="site-header">
       <div className="bg-[var(--beige)] px-4 py-1.5 text-center text-xs text-[var(--ink)]">
-        <Truck size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" /> {t("trustShip")} · {t("trustSecureD")}
+        <Truck size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" /> {t("trustShip")}{" · "}<span className="tagline text-[13px]">{t("tagline")}</span>
       </div>
       <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 lg:flex lg:justify-between lg:px-8">
         <div className="flex items-center lg:hidden">
@@ -90,12 +79,12 @@ export function Header() {
           <NavLink to="/about" className="nav-link flex min-h-[44px] items-center text-[15px] font-medium" data-testid="nav-about">{t("about")}</NavLink>
         </nav>
         <div className="flex items-center justify-end gap-0.5">
-          <div className="hidden sm:block"><LangToggle /></div>
           <button className="icon-btn" onClick={() => setSearch((s) => !s)} aria-label={t("search")} aria-current={search} data-testid="search-toggle-btn"><Search size={20} strokeWidth={1.75} /></button>
           <Link to="/wishlist" className="icon-btn relative hidden sm:inline-flex" aria-label={`${t("wishlist")} (${wishlist.length})`} data-testid="wishlist-link">
             <Heart size={20} strokeWidth={1.75} />
             {wishlist.length > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--gold-rich)]" />}
           </Link>
+          <Link to="/track" className="icon-btn hidden sm:inline-flex" aria-label="My orders" data-testid="account-orders-link"><User size={20} strokeWidth={1.75} /></Link>
           <button className="icon-btn relative" onClick={() => setBagOpen(true)} aria-label={`${t("bag")} (${count})`} data-testid="bag-open-btn">
             <ShoppingBag size={20} strokeWidth={1.75} />
             {count > 0 && <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--wine)] px-1 text-[11px] font-semibold text-white" data-testid="bag-count">{count}</span>}
@@ -110,7 +99,7 @@ export function Header() {
           <div className="linen flex flex-col items-center px-5 pb-4 pt-6"><Logo compact /></div>
           <div className="block-border" />
           <div className="space-y-6 px-5 py-5">
-            <div className="flex items-center justify-between"><span className="eyebrow">{t("shopByCategory")}</span><LangToggle /></div>
+            <span className="eyebrow block">{t("shopByCategory")}</span>
             <ul className="-mt-3 space-y-0.5">
               <li><Link to="/shop" className="flex min-h-[44px] items-center text-base" data-testid="drawer-shop-all">{t("shopAll")}</Link></li>
               {cats.map(([to, text]) => <li key={to}><Link to={to} className="flex min-h-[44px] items-center text-base" data-testid={`drawer-${to.split("/").pop()}`}>{text}</Link></li>)}
@@ -124,7 +113,8 @@ export function Header() {
               <li><Link to="/new-arrivals" className="flex min-h-[44px] items-center gap-3"><HangerIcon size={20} />{t("newArrivals")}</Link></li>
               <li><Link to="/about" className="flex min-h-[44px] items-center gap-3"><DiyaIcon size={20} />{t("about")}</Link></li>
               <li><Link to="/wishlist" className="flex min-h-[44px] items-center gap-3"><Heart size={20} strokeWidth={1.75} />{t("wishlist")}</Link></li>
-              <li><Link to="/track" className="flex min-h-[44px] items-center gap-3"><Truck size={20} strokeWidth={1.75} />{t("track")}</Link></li>
+              <li><Link to="/track" className="flex min-h-[44px] items-center gap-3"><User size={20} strokeWidth={1.75} />My orders</Link></li>
+              <li><Link to="/contact" className="flex min-h-[44px] items-center gap-3"><Truck size={20} strokeWidth={1.75} />{t("contact")}</Link></li>
             </ul>
             <p className="rounded-xl bg-[var(--cream)] p-4 text-sm text-[var(--muted)]">{t("footerNote")}</p>
           </div>

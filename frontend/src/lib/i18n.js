@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect } from "react";
 
 const D = {
-  tagline: ["Where tradition meets elegance", "जहाँ परंपरा मिलती है लालित्य से"],
+  tagline: ["Where Tradition meets Elegance", "जहाँ परंपरा मिलती है लालित्य से"],
   shopByCategory: ["Shop by category", "कैटेगरी से चुनें"],
   occasions: ["Occasions", "मौके"],
   newArrivals: ["New Arrivals", "नए आगमन"],
@@ -157,24 +157,30 @@ const D = {
   colourLabel: ["Colour", "रंग"],
 };
 
+// Hindi is used only as decorative accent headings (Martel); all functional copy stays English.
+export const HI = {
+  occasions: "मौक़े ख़ास", festive: "त्योहार स्पेशल", wedding: "शादी की रौनक", everyday: "रोज़ की शान",
+  restocked: "फिर से आ गया", newArrivals: "नया आगमन", bestsellers: "सबकी पसंद", collections: "हमारा संग्रह",
+  store: "हमारा बुटीक", reviews: "आपकी राय", dm: "बात कीजिए", about: "हमारी कहानी", trust: "भरोसा",
+  shop: "सारा संग्रह", faq: "आपके सवाल", care: "देखभाल", contact: "संपर्क", welcome: "स्वागत है",
+};
+
+export const Hi = ({ k, className = "" }) => (
+  <span lang="hi" className={`hi-accent ${className}`}>{HI[k]}</span>
+);
+
 const LangCtx = createContext(null);
 
 export function LangProvider({ children }) {
-  const [lang, setLang] = useState(() => localStorage.getItem("vc_lang") || "en");
-  useEffect(() => {
-    localStorage.setItem("vc_lang", lang);
-    document.documentElement.lang = lang;
-  }, [lang]);
+  useEffect(() => { document.documentElement.lang = "en"; }, []);
   const t = useCallback((k, vars) => {
-    const row = D[k];
-    let s = row ? row[lang === "hi" ? 1 : 0] : k;
+    let s = D[k] ? D[k][0] : k;
     if (vars) Object.entries(vars).forEach(([a, b]) => { s = s.replace(`{${a}}`, b); });
     return s;
-  }, [lang]);
-  const pick = useCallback((obj, field) => (lang === "hi" && obj?.[`${field}_hi`]) || obj?.[field] || "", [lang]);
-  return <LangCtx.Provider value={{ lang, setLang, t, pick }}>{children}</LangCtx.Provider>;
+  }, []);
+  const pick = useCallback((obj, field) => obj?.[field] || "", []);
+  return <LangCtx.Provider value={{ lang: "en", t, pick }}>{children}</LangCtx.Provider>;
 }
 
 export const useLang = () => useContext(LangCtx);
-export const CATS = ["kurtas", "kurti-sets", "sharara-gharara", "dupattas", "festive-wear"];
 export const OCCS = ["festive", "wedding", "everyday"];

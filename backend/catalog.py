@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
 from starlette.concurrency import run_in_threadpool
 
-from core import (db, CATEGORIES, OCCASIONS, get_settings, rate_limit, honeypot, new_id, now_iso, notify_admin)
+from core import (db, category_slugs, client_ip, OCCASIONS, get_settings, rate_limit, honeypot, new_id, now_iso, notify_admin)
 from emailer import email_admins
 from html import escape
 from storage import get_object
@@ -36,8 +36,17 @@ PUBLIC = {"is_active": True, "is_deleted": {"$ne": True}}
 @router.get("/settings/public")
 async def public_settings():
     s = await get_settings()
+    sg = s["size_guide"] if s["size_guide"].get("enabled") else None
     return {"whatsapp_number": s["whatsapp_number"], "contact_email": s["contact_email"],
-            "free_shipping_above": s["free_shipping_above"], "instagram": "vastra_couture_24"}
+            "free_shipping_above": s["free_shipping_above"], "instagram": "vastra_couture_24",
+            "hero_image": s["hero_image"], "store_address": s["store_address"], "store_hours": s["store_hours"],
+            "size_guide": sg}
+
+
+@router.get("/categories")
+async def categories():
+    return await db.categories.find({"active": True, "deleted": {"$ne": True}}, {"_id": 0, "slug": 1, "name": 1}) \
+        .sort("sort", 1).to_list(100)
 
 
 @router.get("/products")
@@ -55,7 +64,7 @@ async def list_products(
         rate_limit(request, "search", 60, 60)
     f: dict = dict(PUBLIC)
     if category:
-        if category not in CATEGORIES:
+        if category not in await category_slugs():
             raise HTTPException(404, "Category nahi mili")
         f["category"] = category
     if occasion:
@@ -117,9 +126,52 @@ async def product_detail(slug: str):
                                         "$or": [{"category": "dupattas"}, {"category": p["category"]}]},
                                        {"_id": 0}).limit(4 - len(matching)).to_list(4)
         matching += [card(x) for x in extra]
-    keep = ("id", "slug", "name", "name_hi", "description", "description_hi", "fabric", "fabric_hi", "care",
-            "care_hi", "price", "mrp", "badge", "category", "occasions", "sizes", "colors")
-    return {**{k: p.get(k) for k in keep}, "variants": variants, "matching": matching}
+    keep = ("id", "slug", "name", "description", "fabric", "care", "price", "mrp", "badge", "category", "occasions",
+            "sizes", "colors")
+    agg = await db.reviews.aggregate([{"$match": {"product_id": p["id"], "status": "approved"}},
+                                      {"$group": {"_id": None, "n": {"$sum": 1}, "avg": {"$avg": "$rating"}}}]).to_list(1)
+    return {**{k: p.get(k) for k in keep}, "show_size_guide": p.get("show_size_guide", True), "variants": variants,
+            "matching": matching, "rating": {"count": agg[0]["n"], "avg": round(agg[0]["avg"], 1)} if agg else {"count": 0, "avg": 0}}
+
+
+@router.get("/products/{slug}/reviews")
+async def product_reviews(slug: str, page: int = Query(1, ge=1, le=100)):
+    p = await db.products.find_one({**PUBLIC, "slug": slug[:120]}, {"_id": 0, "id": 1})
+    if not p:
+        raise HTTPException(404, "Yeh product nahi mila")
+    items = await db.reviews.find({"product_id": p["id"], "status": "approved"},
+                                  {"_id": 0, "id": 1, "name": 1, "rating": 1, "title": 1, "text": 1, "at": 1}) \
+        .sort("at", -1).skip((page - 1) * 10).limit(10).to_list(10)
+    return {"items": items}
+
+
+class ReviewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=2, max_length=60)
+    email: EmailStr
+    rating: int = Field(ge=1, le=5)
+    title: str = Field("", max_length=100)
+    text: str = Field(min_length=10, max_length=1500)
+    website: str = ""
+
+
+@router.post("/products/{slug}/reviews")
+async def add_review(slug: str, body: ReviewIn, request: Request):
+    honeypot(body.website)
+    rate_limit(request, "review", 5, 3600)
+    p = await db.products.find_one({**PUBLIC, "slug": slug[:120]}, {"_id": 0, "id": 1, "name": 1})
+    if not p:
+        raise HTTPException(404, "Yeh product nahi mila")
+    email = body.email.lower()
+    if await db.reviews.find_one({"product_id": p["id"], "email": email, "status": {"$ne": "deleted"}}):
+        raise HTTPException(409, "Aap is product ka review pehle de chuke hain. Shukriya!")
+    verified = bool(await db.orders.find_one({"customer.email": email, "items.product_id": p["id"]}, {"_id": 1}))
+    await db.reviews.insert_one({"id": new_id(), "product_id": p["id"], "product_name": p["name"],
+                                 "name": body.name.strip(), "email": email, "rating": body.rating,
+                                 "title": body.title.strip(), "text": body.text.strip(), "verified": verified,
+                                 "status": "pending", "ip": client_ip(request), "at": now_iso()})
+    await notify_admin("review", f"New {body.rating}★ review on {p['name']} — awaiting approval", p["id"])
+    return {"ok": True, "message": "Shukriya! Aapka review check karke jaldi publish kiya jayega."}
 
 
 @router.get("/media/{media_id}")

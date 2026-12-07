@@ -3,7 +3,8 @@ import { useParams, useSearchParams, Navigate } from "react-router-dom";
 import { SlidersHorizontal } from "lucide-react";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { api } from "@/lib/api";
-import { useLang, CATS, OCCS } from "@/lib/i18n";
+import { useLang, OCCS, Hi } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
 import { ProductGrid } from "@/components/shop/ProductCard";
 import { Filters } from "@/components/shop/Filters";
 import { EmptyCatalogue } from "@/pages/Home";
@@ -21,8 +22,10 @@ export default function Listing({ mode }) {
   const [sheet, setSheet] = useState(false);
   const value = useMemo(() => Object.fromEntries(KEYS.map((k) => [k, sp.get(k) || ""]).filter(([, v]) => v)), [sp]);
 
-  const invalid = (mode === "category" && !CATS.includes(slug)) || (mode === "occasion" && !OCCS.includes(slug));
-  const title = mode === "category" ? t(`cat_${slug}`) : mode === "occasion" ? t(`occ_${slug}`) : mode === "new" ? t("newArrivals") : value.q ? `“${value.q}”` : t("shopAll");
+  const { categories } = useStore();
+  const [missing, setMissing] = useState(false);
+  const invalid = missing || (mode === "occasion" && !OCCS.includes(slug));
+  const title = mode === "category" ? (categories.find((c) => c.slug === slug)?.name || "") : mode === "occasion" ? t(`occ_${slug}`) : mode === "new" ? t("newArrivals") : value.q ? `“${value.q}”` : t("shopAll");
 
   useEffect(() => {
     if (invalid) return;
@@ -32,9 +35,9 @@ export default function Listing({ mode }) {
     if (mode === "new") params.new = true;
     setLoading(true);
     api.get("/products", { params }).then((r) => setData((d) => ({ ...r.data, items: page > 1 ? [...d.items, ...r.data.items] : r.data.items })))
-      .catch(() => setData({ items: [], total: 0, pages: 1 })).finally(() => setLoading(false));
+      .catch((e) => { if (e?.response?.status === 404) setMissing(true); setData({ items: [], total: 0, pages: 1 }); }).finally(() => setLoading(false));
   }, [value, page, mode, slug, invalid]);
-  useEffect(() => setPage(1), [value, mode, slug]);
+  useEffect(() => { setPage(1); setMissing(false); }, [value, mode, slug]);
 
   if (invalid) return <Navigate to="/404" replace />;
   const apply = (v) => { setSp(Object.fromEntries(Object.entries(v).filter(([, x]) => x))); setSheet(false); };
@@ -43,7 +46,7 @@ export default function Listing({ mode }) {
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 lg:px-8" data-testid="listing-page">
       <div className="mb-8 fade-in">
-        <p className="eyebrow mb-2">{mode === "occasion" ? t("occasions") : t("shopByCategory")}</p>
+        <p className="mb-1"><Hi k={mode === "occasion" ? slug : mode === "new" ? "newArrivals" : "shop"} /></p>
         <h1 className="h-display text-4xl text-[var(--wine)] sm:text-5xl" data-testid="listing-title">{title}</h1>
         <Divider className="mt-6 max-w-xs" />
       </div>

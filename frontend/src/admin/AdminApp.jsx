@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Routes, Route, NavLink, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingCart, TicketPercent, Users, ScrollText, Settings, Bell, LogOut, Mail, AlertTriangle } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingCart, TicketPercent, Users, ScrollText, Settings, Bell, LogOut, Mail, AlertTriangle, FolderTree, Star } from "lucide-react";
 import { toast } from "sonner";
-import { api, setCsrf, errMsg, ADMIN_PATH, LOGO_URL, inr } from "@/lib/api";
+import { api, setCsrf, errMsg, ADMIN_PATH, inr } from "@/lib/api";
+import { LOGO_GOLD as LOGO_URL } from "@/components/brand/Logo";
 import { A, useFetch, run, PageHead, StatusPill, fmtDate, Pager } from "@/admin/ui";
 import { ProductsList, ProductForm } from "@/admin/AdminProducts";
 import { OrdersList, OrderDetail } from "@/admin/AdminOrders";
+import { Categories, Reviews, StoreSettings } from "@/admin/AdminContent";
 
 const base = `/${ADMIN_PATH}`;
 
@@ -13,7 +15,7 @@ function AuthFrame({ children, title }) {
   return (
     <div className="paper flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-[var(--gold-line)] bg-[var(--bg)] p-8 shadow-[0_8px_24px_-4px_rgba(181,137,28,0.15)]">
-        <img src={LOGO_URL} alt="Vastra Couture" className="mx-auto h-20 w-36 object-cover mix-blend-multiply" style={{ objectPosition: "50% 44%" }} />
+        <img src={LOGO_URL} alt="Vastra Couture" className="mx-auto h-20 w-auto" />
         <h1 className="mt-2 text-center font-display text-2xl font-semibold text-[var(--wine)]">{title}</h1>
         <div className="mt-6">{children}</div>
       </div>
@@ -104,7 +106,7 @@ function Setup() {
   );
 }
 
-const NAV = [["", "Dashboard", LayoutDashboard], ["products", "Products", Package], ["orders", "Orders", ShoppingCart], ["coupons", "Discount codes", TicketPercent],
+const NAV = [["", "Dashboard", LayoutDashboard], ["products", "Products", Package], ["categories", "Categories", FolderTree], ["orders", "Orders", ShoppingCart], ["reviews", "Reviews", Star], ["coupons", "Discount codes", TicketPercent],
   ["customers", "Customers", Users], ["messages", "Messages", Mail], ["logs", "Activity logs", ScrollText], ["settings", "Store settings", Settings]];
 
 function Layout({ me, onLogout, children }) {
@@ -113,7 +115,7 @@ function Layout({ me, onLogout, children }) {
     <div className="min-h-screen bg-[var(--cream)] md:grid md:grid-cols-[240px_1fr]" data-testid="admin-layout">
       <aside className="linen border-b border-[var(--gold-line)] md:min-h-screen md:border-b-0 md:border-r">
         <div className="flex items-center justify-between p-4 md:block">
-          <img src={LOGO_URL} alt="Vastra Couture" className="h-12 w-24 object-cover mix-blend-multiply" style={{ objectPosition: "50% 44%" }} />
+          <img src={LOGO_URL} alt="Vastra Couture" className="h-12 w-auto" />
           <p className="text-xs text-[var(--muted)] md:mt-1">Admin · {me.email}</p>
         </div>
         <nav className="no-scrollbar flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible">
@@ -280,32 +282,6 @@ function Logs() {
   );
 }
 
-function StoreSettings() {
-  const [s] = useFetch("/admin/settings");
-  const [f, setF] = useState(null);
-  useEffect(() => { if (s) setF(s); }, [s]);
-  if (!f) return null;
-  const fld = (k, label, help, numeric) => (
-    <div><label className="label" htmlFor={`st-${k}`}>{label}</label>
-      <input id={`st-${k}`} className="field" inputMode={numeric ? "numeric" : undefined} value={f[k]} onChange={(e) => setF({ ...f, [k]: numeric ? e.target.value.replace(/\D/g, "") : e.target.value })} data-testid={`settings-${k}`} />
-      {help && <p className="mt-1 text-xs text-[var(--muted)]">{help}</p>}</div>
-  );
-  const save = (e) => { e.preventDefault(); run(() => api.put("/admin/settings", { ...f, free_shipping_above: +f.free_shipping_above, low_stock_threshold: +f.low_stock_threshold, dispatch_days: +f.dispatch_days }), "Settings saved"); };
-  return (
-    <form onSubmit={save} data-testid="admin-settings"><PageHead title="Store settings"><button className="btn-gold" data-testid="settings-save-btn">Save</button></PageHead>
-      <div className={`${A.card} grid gap-5 md:grid-cols-2`}>
-        {fld("whatsapp_number", "WhatsApp number", "Format: 91 + 10 digits, e.g. 919876543210. Empty = Instagram link used.", true)}
-        {fld("contact_email", "Contact email shown on site")}
-        {fld("pickup_pincode", "Pickup pincode (where parcels ship from)", "Required for shipping rates at checkout.", true)}
-        {fld("pickup_location", "Shiprocket pickup location name", "Must exactly match the pickup location nickname in Shiprocket.")}
-        {fld("free_shipping_above", "Free shipping above ₹ (0 = always charge shipping)", "", true)}
-        {fld("low_stock_threshold", "Low stock alert when stock ≤", "", true)}
-        {fld("dispatch_days", "Dispatch days added to delivery estimate", "", true)}
-      </div>
-    </form>
-  );
-}
-
 export default function AdminApp() {
   const [me, setMe] = useState(undefined);
   const nav = useNavigate();
@@ -350,6 +326,8 @@ export default function AdminApp() {
             <Route path="orders" element={<OrdersList base={base} />} />
             <Route path="orders/:id" element={<OrderDetail base={base} />} />
             <Route path="coupons" element={<Coupons />} />
+            <Route path="categories" element={<Categories />} />
+            <Route path="reviews" element={<Reviews />} />
             <Route path="customers" element={<Customers />} />
             <Route path="messages" element={<Messages />} />
             <Route path="logs" element={<Logs />} />

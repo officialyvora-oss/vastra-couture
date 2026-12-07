@@ -50,7 +50,10 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
-html[lang="hi"] body { font-size: 17.5px; line-height: 1.7; }
+[lang="hi"] { font-family: "Martel", serif; }
+p[lang="hi"], span[lang="hi"].hi-body { font-size: 1.1em; line-height: 1.7; }
+.hi-accent { display: inline-block; font-family: "Martel", serif; font-weight: 600; line-height: 1.4; color: var(--gold-deep); font-size: 1.05rem; letter-spacing: 0; vertical-align: baseline; }
+.tagline { font-family: "Cormorant Garamond", serif; font-weight: 500; font-style: normal; color: var(--gold-deep); letter-spacing: .04em; }
 ::selection { background: var(--gold-line); color: var(--wine); }
 
 .paper {
@@ -80,12 +83,9 @@ html[lang="hi"] body { font-size: 17.5px; line-height: 1.7; }
 }
 
 .h-display { font-family: "Cormorant Garamond", serif; font-weight: 600; line-height: 1.12; letter-spacing: -0.01em; }
-html[lang="hi"] .h-display { font-family: "Martel", serif; font-weight: 700; line-height: 1.35; letter-spacing: 0; }
 .h-sub { font-family: "Cormorant Garamond", serif; font-weight: 500; line-height: 1.25; }
-html[lang="hi"] .h-sub { font-family: "Martel", serif; font-weight: 600; line-height: 1.4; }
 .font-martel { font-family: "Martel", serif; line-height: 1.35; }
 .eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-deep); }
-html[lang="hi"] .eyebrow { letter-spacing: .05em; font-size: .85rem; }
 
 .btn-gold {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
@@ -105,10 +105,12 @@ html[lang="hi"] .eyebrow { letter-spacing: .05em; font-size: .85rem; }
 }
 .btn-outline:hover { background: var(--beige); }
 .btn-outline:disabled { opacity: .5; cursor: not-allowed; }
+@layer components {
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 44px; min-height: 44px; border-radius: 9999px; color: var(--ink);
   transition: color .5s ease, background-color .5s ease;
+}
 }
 .icon-btn:hover, .icon-btn[aria-current="true"] { color: var(--gold-deep); background: var(--beige); }
 .field {
@@ -148,7 +150,6 @@ html[lang="hi"] .eyebrow { letter-spacing: .05em; font-size: .85rem; }
 .no-scrollbar { scrollbar-width: none; }
 .prose-vc p { margin-bottom: 1rem; }
 .prose-vc h2 { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.5rem; color: var(--wine); margin: 1.6rem 0 .6rem; }
-html[lang="hi"] .prose-vc h2 { font-family: "Martel", serif; font-size: 1.25rem; line-height: 1.4; }
 .prose-vc ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1rem; }
 
 @media (prefers-reduced-motion: reduce) {

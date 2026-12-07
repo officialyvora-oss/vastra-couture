@@ -20,7 +20,8 @@ db = client[os.environ["DB_NAME"]]
 logger = logging.getLogger("vastra")
 
 BRAND = "Vastra Couture"
-CATEGORIES = ["kurtas", "kurti-sets", "sharara-gharara", "dupattas", "festive-wear"]
+DEFAULT_CATEGORIES = [("kurtas", "Kurtas"), ("kurti-sets", "Kurti Sets"), ("sharara-gharara", "Sharara & Gharara"),
+                      ("dupattas", "Dupattas"), ("festive-wear", "Festive Wear")]
 OCCASIONS = ["festive", "wedding", "everyday"]
 BADGES = ["", "new", "restocked", "festive"]
 ORDER_STATUSES = ["confirmed", "packed", "shipped", "out_for_delivery", "delivered", "cancelled"]
@@ -33,6 +34,10 @@ SETTINGS_DEFAULTS = {
     "free_shipping_above": 0,
     "low_stock_threshold": 3,
     "dispatch_days": 2,
+    "hero_image": "",
+    "store_address": "G-24, Ashima Arka Building, Ph-2, near Pebbal Bay, Ruchi Lifescape, Jatkhedi, Bhopal, Madhya Pradesh 462026",
+    "store_hours": "",
+    "size_guide": {"enabled": False, "columns": [], "rows": [], "note": ""},
 }
 
 
@@ -136,6 +141,16 @@ async def get_settings() -> dict:
     return {**SETTINGS_DEFAULTS, **{k: v for k, v in doc.items() if k in SETTINGS_DEFAULTS}}
 
 
+async def category_slugs() -> list[str]:
+    return [c["slug"] for c in await db.categories.find({"deleted": {"$ne": True}}, {"_id": 0, "slug": 1}).to_list(100)]
+
+
+async def seed_categories():
+    if await db.categories.count_documents({}) == 0:
+        await db.categories.insert_many([{"id": new_id(), "slug": s, "name": n, "sort": i, "active": True,
+                                          "created_at": now_iso()} for i, (s, n) in enumerate(DEFAULT_CATEGORIES)])
+
+
 _product_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
@@ -166,10 +181,13 @@ INDEXES = {
     "audit_logs": [IndexModel([("at", DESCENDING)])],
     "security_logs": [IndexModel([("at", DESCENDING)]), IndexModel([("event", ASCENDING)])],
     "notifications": [IndexModel([("at", DESCENDING)])],
+    "categories": [IndexModel([("slug", ASCENDING)], unique=True)],
+    "reviews": [IndexModel([("id", ASCENDING)], unique=True), IndexModel([("product_id", ASCENDING), ("status", ASCENDING)])],
 }
 
 
 async def ensure_indexes():
+    await seed_categories()
     for coll, models in INDEXES.items():
         for m in models:
             try:

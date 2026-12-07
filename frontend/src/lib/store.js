@@ -8,11 +8,15 @@ export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => read("vc_cart", []));
   const [wishlist, setWishlist] = useState(() => read("vc_wish", []));
   const [bagOpen, setBagOpen] = useState(false);
-  const [settings, setSettings] = useState({ whatsapp_number: "", instagram: "vastra_couture_24" });
+  const [settings, setSettings] = useState({ whatsapp_number: "", instagram: "vastra_couture_24", size_guide: undefined });
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => { localStorage.setItem("vc_cart", JSON.stringify(cart)); }, [cart]);
   useEffect(() => { localStorage.setItem("vc_wish", JSON.stringify(wishlist)); }, [wishlist]);
-  useEffect(() => { api.get("/settings/public").then((r) => setSettings(r.data)).catch(() => {}); }, []);
+  useEffect(() => {
+    api.get("/settings/public").then((r) => setSettings(r.data)).catch(() => {});
+    api.get("/categories").then((r) => setCategories(r.data)).catch(() => {});
+  }, []);
 
   const addItem = useCallback((item) => {
     setCart((c) => {
@@ -47,10 +51,10 @@ export function StoreProvider({ children }) {
 
   const value = useMemo(() => ({
     cart, addItem, setQty, removeItem, clearCart, syncCart, bagOpen, setBagOpen,
-    wishlist, toggleWish, settings,
+    wishlist, toggleWish, settings, categories,
     count: cart.reduce((s, x) => s + x.qty, 0),
     subtotal: cart.reduce((s, x) => s + x.qty * x.price, 0),
-  }), [cart, addItem, setQty, removeItem, clearCart, syncCart, bagOpen, wishlist, toggleWish, settings]);
+  }), [cart, addItem, setQty, removeItem, clearCart, syncCart, bagOpen, wishlist, toggleWish, settings, categories]);
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

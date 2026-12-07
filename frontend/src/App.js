@@ -13,7 +13,7 @@ import Product from "@/pages/Product";
 import Checkout from "@/pages/Checkout";
 import NotFound from "@/pages/NotFound";
 import { OrderConfirmation, Track } from "@/pages/Orders";
-import { About, Contact, Wishlist, SizeGuidePage, ShippingReturns, Privacy, Terms } from "@/pages/InfoPages";
+import { About, Contact, Wishlist, SizeGuidePage, ShippingReturns, Privacy, Terms, FabricCare, Faqs } from "@/pages/InfoPages";
 
 const AdminApp = lazy(() => import("@/admin/AdminApp"));
 
@@ -59,6 +59,8 @@ export default function App() {
               <Route path="/contact" element={<Contact />} />
               <Route path="/shipping-returns" element={<ShippingReturns />} />
               <Route path="/size-guide" element={<SizeGuidePage />} />
+              <Route path="/fabric-care" element={<FabricCare />} />
+              <Route path="/faqs" element={<Faqs />} />
               <Route path="/privacy-policy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="*" element={<NotFound />} />

@@ -9,6 +9,7 @@ import { useLang } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { Badge, ProductGrid } from "@/components/shop/ProductCard";
 import { SizeGuideTable } from "@/components/shop/SizeGuideTable";
+import { Reviews, Stars } from "@/components/shop/Reviews";
 import { Divider, WhatsAppIcon } from "@/components/brand/BrandIcons";
 import { waLink } from "@/lib/api";
 import NotFound from "@/pages/NotFound";
@@ -62,7 +63,7 @@ function Gallery({ images, alt }) {
 export default function Product() {
   const { slug } = useParams();
   const { t, pick } = useLang();
-  const { addItem, setBagOpen, wishlist, toggleWish, syncCart, settings } = useStore();
+  const { addItem, setBagOpen, wishlist, toggleWish, syncCart, settings, categories } = useStore();
   const nav = useNavigate();
   const [p, setP] = useState(null);
   const [missing, setMissing] = useState(false);
@@ -105,7 +106,7 @@ export default function Product() {
   return (
     <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8" data-testid="product-page">
       <nav className="mb-6 text-sm text-[var(--muted)]" aria-label="Breadcrumb">
-        <Link to="/shop" className="hover:text-[var(--gold-deep)]">{t("shopAll")}</Link> / <Link to={`/category/${p.category}`} className="hover:text-[var(--gold-deep)]">{t(`cat_${p.category}`)}</Link>
+        <Link to="/shop" className="hover:text-[var(--gold-deep)]">{t("shopAll")}</Link> / <Link to={`/category/${p.category}`} className="hover:text-[var(--gold-deep)]">{categories.find((c) => c.slug === p.category)?.name || "Collection"}</Link>
       </nav>
       <div className="grid gap-10 md:grid-cols-2 lg:gap-16">
         <Gallery images={colorObj?.images || []} alt={pick(p, "name")} />
@@ -113,6 +114,7 @@ export default function Product() {
           <div className="space-y-3">
             <Badge badge={p.badge} />
             <h1 className="h-display text-3xl text-[var(--wine)] sm:text-4xl" data-testid="product-name">{pick(p, "name")}</h1>
+            {p.rating.count > 0 && <a href="#reviews" onClick={(e) => { e.preventDefault(); document.querySelector("[data-testid=reviews-section]")?.scrollIntoView({ behavior: "smooth" }); }} className="flex min-h-[32px] items-center gap-2 text-sm"><Stars value={p.rating.avg} size={16} /> {p.rating.count} review{p.rating.count > 1 ? "s" : ""}</a>}
             <div className="flex items-baseline gap-3">
               <span className="text-2xl font-semibold" data-testid="product-price">{inr(p.price)}</span>
               {p.mrp > p.price && <span className="text-[var(--muted)] line-through">{inr(p.mrp)}</span>}
@@ -133,7 +135,7 @@ export default function Product() {
           <div>
             <div className="mb-1 flex items-center justify-between">
               <p className="label !mb-0">{t("size")}</p>
-              <button className="flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[var(--gold-deep)]" onClick={() => setGuide(true)} data-testid="size-guide-btn"><Ruler size={18} /> {t("sizeGuide")}</button>
+              {settings.size_guide && p.show_size_guide && <button className="flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[var(--gold-deep)]" onClick={() => setGuide(true)} data-testid="size-guide-btn"><Ruler size={18} /> {t("sizeGuide")}</button>}
             </div>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("size")} aria-invalid={sizeErr}>
               {sizes.map((s) => {
@@ -187,10 +189,11 @@ export default function Product() {
           <ProductGrid items={p.matching.slice(0, 3)} testid="matching-grid" />
         </section>
       )}
+      <Reviews slug={p.slug} rating={p.rating} />
       <Dialog open={guide} onOpenChange={setGuide}>
         <DialogContent className="max-w-xl border-[var(--gold-line)] bg-[var(--bg)]" data-testid="size-guide-modal">
           <DialogTitle className="h-display text-2xl text-[var(--wine)]">{t("sizeGuide")}</DialogTitle>
-          <SizeGuideTable />
+          <SizeGuideTable guide={settings.size_guide} />
         </DialogContent>
       </Dialog>
     </div>

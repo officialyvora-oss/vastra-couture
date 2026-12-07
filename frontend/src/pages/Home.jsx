@@ -1,24 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Instagram } from "lucide-react";
-import { api, waLink } from "@/lib/api";
-import { useLang, OCCS } from "@/lib/i18n";
+import { ArrowRight } from "lucide-react";
+import { api, img, waLink } from "@/lib/api";
+import { useLang, OCCS, Hi } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { ProductGrid } from "@/components/shop/ProductCard";
-import { TrustStrip, Newsletter } from "@/components/layout/Footer";
-import { Divider, DiyaIcon, HangerIcon, TagIcon, NeedleIcon, WhatsAppIcon } from "@/components/brand/BrandIcons";
+import { TrustStrip, Newsletter, StoreLocation } from "@/components/layout/Footer";
+import { Divider, DiyaIcon, HangerIcon, TagIcon, NeedleIcon, SpoolIcon, WhatsAppIcon } from "@/components/brand/BrandIcons";
+import { LOGO_GOLD } from "@/components/brand/Logo";
 
-const HERO = "https://static.prod-images.emergentagent.com/jobs/e463c584-fae2-42e9-920b-b5c996427316/images/8ad3983b83c21f5a89a152f1c8936139ec94eba3eb5dbe5e6eff3d1b3bc29042.jpeg";
-const OCC_IMG = {
-  festive: "https://images.unsplash.com/photo-1677691257363-eebd2abeafec?crop=entropy&cs=srgb&fm=jpg&q=75&w=900",
-  wedding: "https://images.unsplash.com/photo-1735052713120-2323c8ac72e9?crop=entropy&cs=srgb&fm=jpg&q=75&w=900",
-  everyday: "https://images.unsplash.com/photo-1760287363878-1a09af715b80?crop=entropy&cs=srgb&fm=jpg&q=75&w=900",
-};
+const OCC_ICON = { festive: DiyaIcon, wedding: TagIcon, everyday: HangerIcon };
 
-export const SectionHead = ({ eyebrow, title, sub, action }) => (
+export const SectionHead = ({ hi, title, sub, action }) => (
   <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
     <div>
-      {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
+      {hi && <Hi k={hi} className="mb-1" />}
       <h2 className="h-display text-3xl text-[var(--wine)] sm:text-4xl">{title}</h2>
       {sub && <p className="mt-2 text-[var(--muted)]">{sub}</p>}
     </div>
@@ -42,93 +38,119 @@ export function EmptyCatalogue() {
   );
 }
 
-export default function Home() {
+const ViewAll = ({ to, testid }) => <Link to={to} className="nav-link flex min-h-[44px] items-center gap-1 font-semibold" data-testid={testid}>View all <ArrowRight size={16} /></Link>;
+
+function Hero() {
   const { t } = useLang();
   const { settings } = useStore();
-  const [restocked, setRestocked] = useState(null);
-  useEffect(() => {
-    api.get("/products", { params: { badge: "restocked", limit: 6 } })
-      .then(async (r) => {
-        if (r.data.items.length) return setRestocked(r.data.items);
-        const n = await api.get("/products", { params: { limit: 6 } });
-        setRestocked(n.data.items);
-      }).catch(() => setRestocked([]));
-  }, []);
+  const photo = settings.hero_image;
+  return (
+    <section className={`relative isolate overflow-hidden ${photo ? "grain" : "bg-[var(--cream)]"}`} data-testid="hero-section">
+      {photo ? <>
+        <img src={img(photo)} alt="" className="reveal absolute inset-0 -z-10 h-full w-full object-cover" fetchpriority="high" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#FDFBF7]/95 via-[#FDFBF7]/70 to-[#FDFBF7]/20 md:bg-gradient-to-r md:from-[#FDFBF7]/95 md:via-[#FDFBF7]/60 md:to-transparent" />
+      </> : <div className="jaali absolute inset-y-0 right-0 -z-10 hidden w-[38%] md:block" />}
+      <div className={`mx-auto flex min-h-[72vh] max-w-7xl flex-col justify-center gap-10 px-5 py-16 lg:px-8 ${photo ? "" : "md:flex-row md:items-center md:justify-between"}`}>
+        <div className="max-w-2xl">
+          <Hi k="welcome" className="fade-in mb-3 text-lg" />
+          <h1 className="h-display fade-in d1 text-5xl text-[var(--wine)] sm:text-6xl lg:text-7xl" data-testid="hero-headline">
+            Where <span className="italic-none text-[var(--gold-rich)]">Tradition</span><br />meets <span className="text-[var(--gold-rich)]">Elegance</span>
+          </h1>
+          <Divider className="fade-in d2 my-6 max-w-xs" />
+          <p className="fade-in d2 text-base text-[var(--ink)] md:text-lg">{t("heroSub")}</p>
+          <Link to="/shop" className="btn-gold fade-in d3 mt-8" data-testid="hero-cta-btn">{t("heroCta")} <ArrowRight size={18} /></Link>
+        </div>
+        {!photo && (
+          <div className="fade-in d2 hidden shrink-0 md:block">
+            <div className="arch flex h-[420px] w-[340px] items-center justify-center border border-[var(--gold-line)] bg-[var(--bg)] p-10 shadow-[0_20px_50px_-24px_rgba(122,92,20,.45)]">
+              <img src={LOGO_GOLD} alt="" aria-hidden="true" className="w-full" />
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Row({ hi, title, sub, params, to, testid }) {
+  const [items, setItems] = useState(null);
+  useEffect(() => { api.get("/products", { params: { limit: 6, ...params } }).then((r) => setItems(r.data.items)).catch(() => setItems([])); /* eslint-disable-next-line */ }, []);
+  if (!items?.length) return null;
+  return (
+    <section className="mx-auto max-w-7xl px-5 py-14 lg:px-8" data-testid={testid}>
+      <SectionHead hi={hi} title={title} sub={sub} action={<ViewAll to={to} testid={`${testid}-view-all`} />} />
+      <ProductGrid items={items} testid={`${testid}-grid`} />
+    </section>
+  );
+}
+
+export default function Home() {
+  const { t } = useLang();
+  const { settings, categories } = useStore();
+  const [hasProducts, setHasProducts] = useState(null);
+  useEffect(() => { api.get("/products", { params: { limit: 1 } }).then((r) => setHasProducts(r.data.total > 0)).catch(() => setHasProducts(false)); }, []);
+  const CAT_ICONS = [HangerIcon, NeedleIcon, SpoolIcon, TagIcon, DiyaIcon];
 
   return (
     <div data-testid="home-page">
-      <section className="relative isolate overflow-hidden grain" data-testid="hero-section">
-        <img src={HERO} alt="Woman in festive Indian ethnic wear" className="reveal absolute inset-0 -z-10 h-full w-full object-cover object-[72%_30%] md:object-[60%_35%]" fetchpriority="high" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#FDFBF7]/95 via-[#FDFBF7]/70 to-[#FDFBF7]/20 md:bg-gradient-to-r md:from-[#FDFBF7]/95 md:via-[#FDFBF7]/60 md:to-transparent" />
-        <div className="mx-auto flex min-h-[78vh] max-w-7xl items-end px-5 py-16 md:items-center md:py-20 lg:px-8">
-          <div className="max-w-xl">
-            <p className="eyebrow fade-in mb-4 flex items-center gap-2"><DiyaIcon size={18} /> Vastra Couture · Moni Mishra</p>
-            <h1 className="h-display fade-in d1 text-4xl text-[var(--wine)] sm:text-5xl lg:text-6xl" data-testid="hero-headline">{t("heroTitle")}</h1>
-            <p className="fade-in d2 mt-5 text-base text-[var(--ink)] md:text-lg">{t("heroSub")}</p>
-            <Link to="/shop" className="btn-gold fade-in d3 mt-8" data-testid="hero-cta-btn">{t("heroCta")} <ArrowRight size={18} /></Link>
-          </div>
-        </div>
-      </section>
+      <Hero />
 
       <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8" data-testid="occasions-strip">
-        <SectionHead eyebrow={t("occasions")} title={t("occTitle")} />
+        <SectionHead hi="occasions" title={t("occTitle")} />
         <div className="no-scrollbar -mx-5 flex snap-x gap-4 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
-          {OCCS.map((o) => (
-            <Link key={o} to={`/occasion/${o}`} className="lift group block w-[72vw] shrink-0 snap-start md:w-auto" data-testid={`occasion-card-${o}`}>
-              <div className="arch overflow-hidden border border-[var(--gold-line)]">
-                <img src={OCC_IMG[o]} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-[1600ms] ease-out group-hover:scale-[1.03]" />
-              </div>
-              <p className="h-display mt-4 text-2xl text-[var(--wine)]">{t(`occ_${o}`)}</p>
-              <p className="text-sm text-[var(--muted)]">{t(`occ_${o}_d`)}</p>
-            </Link>
-          ))}
+          {OCCS.map((o) => {
+            const I = OCC_ICON[o];
+            return (
+              <Link key={o} to={`/occasion/${o}`} className="lift group relative block w-[72vw] shrink-0 snap-start overflow-hidden arch-soft border border-[var(--gold-line)] bg-white px-6 pb-8 pt-12 text-center md:w-auto" data-testid={`occasion-card-${o}`}>
+                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[var(--gold-line)] bg-[var(--cream)] text-[var(--gold-deep)] transition-colors duration-700 group-hover:bg-[var(--beige)]"><I size={28} /></span>
+                <Hi k={o} className="mt-5 text-xl" />
+                <p className="h-display mt-1 text-2xl text-[var(--wine)]">{t(`occ_${o}`)}</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">{t(`occ_${o}_d`)}</p>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      <Divider className="mx-auto max-w-5xl px-5" />
-
-      <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8" data-testid="restocked-section">
-        <SectionHead eyebrow={t("restocked")} title={t("restocked")} sub={t("restockedSub")}
-          action={<Link to="/shop" className="nav-link flex min-h-[44px] items-center gap-1 font-semibold" data-testid="restocked-view-all">{t("viewAll")} <ArrowRight size={16} /></Link>} />
-        {restocked === null ? <div className="h-40" /> : restocked.length ? <ProductGrid items={restocked} testid="restocked-grid" /> : <EmptyCatalogue />}
-      </section>
-
-      <section className="bg-[var(--cream)] py-16" data-testid="brand-icons-strip">
-        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 px-5 text-center md:grid-cols-4">
-          {[[HangerIcon, "newArrivals", "/new-arrivals"], [TagIcon, "offers", "/shop?badge=festive"], [DiyaIcon, "festiveEdit", "/category/festive-wear"], [NeedleIcon, "handcrafted", "/about"]].map(([I, k, to]) => (
-            <Link key={k} to={to} className="group flex min-h-[44px] flex-col items-center gap-2" data-testid={`brand-link-${k}`}>
-              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--gold-line)] bg-[var(--bg)] text-[var(--ink)] transition-colors duration-500 group-hover:text-[var(--gold-deep)]"><I size={24} /></span>
-              <span className="font-medium">{t(k)}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8" data-testid="customer-gallery">
-        <SectionHead eyebrow="#VastraVibe" title={t("gallery")} sub={t("gallerySub")}
-          action={<a href="https://instagram.com/vastra_couture_24" target="_blank" rel="noopener noreferrer" className="btn-outline" data-testid="gallery-instagram-btn"><Instagram size={18} /> @vastra_couture_24</a>} />
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={`relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-xl border border-dashed border-[var(--gold-line)] bg-[var(--cream)] ${i % 2 ? "md:translate-y-6" : ""}`}>
-              <div className="jaali absolute inset-0" />
-              <span className="relative text-sm text-[var(--muted)]">{t("galleryPh")}</span>
+      {categories.length > 0 && (
+        <section className="bg-[var(--cream)] py-14" data-testid="featured-collections">
+          <div className="mx-auto max-w-7xl px-5 lg:px-8">
+            <SectionHead hi="collections" title="Featured collections" action={<ViewAll to="/shop" testid="collections-view-all" />} />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {categories.map((c, i) => {
+                const I = CAT_ICONS[i % CAT_ICONS.length];
+                return (
+                  <Link key={c.slug} to={`/category/${c.slug}`} className="lift flex min-h-[44px] items-center gap-3 rounded-xl border border-[var(--gold-line)] bg-[var(--bg)] px-4 py-4" data-testid={`collection-${c.slug}`}>
+                    <I size={24} className="shrink-0 text-[var(--gold-deep)]" /><span className="font-medium">{c.name}</span>
+                  </Link>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
+      {hasProducts === false && <div className="mx-auto max-w-7xl px-5 py-14 lg:px-8"><EmptyCatalogue /></div>}
+      {hasProducts && <>
+        <Row hi="newArrivals" title="New arrivals" sub="Fresh from Moni's racks" params={{ sort: "new" }} to="/new-arrivals" testid="new-arrivals-row" />
+        <Divider className="mx-auto max-w-5xl px-5" />
+        <Row hi="bestsellers" title="Bestsellers" sub="Sabki favourite picks" params={{ sort: "best" }} to="/shop?sort=best" testid="bestsellers-row" />
+        <Row hi="restocked" title={t("restocked")} sub={t("restockedSub")} params={{ badge: "restocked" }} to="/shop?badge=restocked" testid="restocked-section" />
+      </>}
+
+      <StoreLocation />
       <TrustStrip />
 
       <section className="mx-auto grid max-w-7xl gap-10 px-5 py-16 md:grid-cols-2 lg:px-8" data-testid="dm-newsletter-section">
         <div className="card-soft relative overflow-hidden p-8">
           <div className="jaali absolute -right-10 -top-10 h-48 w-48" />
-          <WhatsAppIcon size={30} className="text-[#1F7A3A]" />
-          <h2 className="h-display mt-4 text-3xl text-[var(--wine)]">{t("dmTitle")}</h2>
+          <Hi k="dm" />
+          <h2 className="h-display mt-1 text-3xl text-[var(--wine)]">{t("dmTitle")}</h2>
           <p className="mt-2 text-[var(--muted)]">{t("dmSub")}</p>
-          <a href={waLink(settings.whatsapp_number, "Hi Moni! Mujhe dream dress chahiye.")} target="_blank" rel="noopener noreferrer" className="btn-gold mt-6" data-testid="home-whatsapp-cta">{t("dmCta")}</a>
+          <a href={waLink(settings.whatsapp_number, "Hi Moni! Mujhe dream dress chahiye.")} target="_blank" rel="noopener noreferrer" className="btn-gold mt-6" data-testid="home-whatsapp-cta"><WhatsAppIcon size={18} /> {t("dmCta")}</a>
         </div>
         <div className="flex flex-col justify-center gap-4 p-2">
-          <p className="eyebrow">{t("newsTitle")}</p>
+          <p className="eyebrow">Newsletter</p>
           <h2 className="h-display text-3xl text-[var(--wine)]">{t("newsTitle")}</h2>
           <Newsletter />
         </div>

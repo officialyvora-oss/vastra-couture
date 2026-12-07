@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from admin_auth import require_admin
-from core import (db, audit, new_id, now_iso, get_settings, SETTINGS_DEFAULTS, CATEGORIES, OCCASIONS, product_lock,
+from core import (db, audit, new_id, now_iso, get_settings, SETTINGS_DEFAULTS, category_slugs, OCCASIONS, product_lock,
                   security_log)
 from integrations import rzp_refund, sr, shiprocket_ready, razorpay_ready
 from orders_service import push_shipment, shipment_alert, set_status, release, apply_tracking, low_stock_check, short
@@ -127,13 +127,14 @@ class ProductIn(BaseModel):
     badge: Literal["", "new", "restocked", "festive"] = ""
     weight_kg: float = Field(0.5, gt=0, le=20)
     is_active: bool = True
+    show_size_guide: bool = True
     colors: list[ColorIn] = Field(min_length=1, max_length=12)
     variants: list[VariantIn] = Field(min_length=1, max_length=120)
     matching_ids: list[Annotated[str, StringConstraints(max_length=36)]] = Field(default_factory=list, max_length=8)
 
 
-def _validate(body: ProductIn) -> dict:
-    if body.category not in CATEGORIES:
+async def _validate(body: ProductIn) -> dict:
+    if body.category not in await category_slugs():
         raise HTTPException(422, "Category select karein.")
     if any(o not in OCCASIONS for o in body.occasions):
         raise HTTPException(422, "Occasion sahi nahi hai.")
@@ -183,7 +184,7 @@ async def admin_product(pid: str):
 
 @router.post("/products")
 async def create_product(body: ProductIn, admin: dict = Depends(require_admin)):
-    d = _validate(body)
+    d = await _validate(body)
     await _check_media(d)
     for v in d["variants"]:
         v["id"] = new_id()
@@ -201,7 +202,7 @@ async def create_product(body: ProductIn, admin: dict = Depends(require_admin)):
 
 @router.put("/products/{pid}")
 async def update_product(pid: str, body: ProductIn, admin: dict = Depends(require_admin)):
-    d = _validate(body)
+    d = await _validate(body)
     await _check_media(d)
     async with product_lock(pid):
         cur = await db.products.find_one({"id": pid, "is_deleted": {"$ne": True}}, {"_id": 0})
@@ -468,6 +469,82 @@ async def messages(page: int = Query(1, ge=1, le=1000)):
     return {"items": await db.contact_messages.find({}, {"_id": 0}).sort("at", -1).skip((page - 1) * 30).limit(30).to_list(30)}
 
 
+# ---------- Categories ----------
+class CategoryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=40)]
+    sort: int = Field(0, ge=0, le=999)
+    active: bool = True
+
+
+@router.get("/categories")
+async def admin_categories():
+    cats = await db.categories.find({"deleted": {"$ne": True}}, {"_id": 0}).sort("sort", 1).to_list(100)
+    for c in cats:
+        c["products"] = await db.products.count_documents({"category": c["slug"], "is_deleted": {"$ne": True}})
+    return cats
+
+
+@router.post("/categories")
+async def create_category(body: CategoryIn, admin: dict = Depends(require_admin)):
+    slug = slugify(body.name)
+    if await db.categories.find_one({"slug": slug}):
+        raise HTTPException(409, "Is naam ki category pehle se hai.")
+    doc = {"id": new_id(), "slug": slug, **body.model_dump(), "created_at": now_iso()}
+    await db.categories.insert_one(doc.copy())
+    await audit(admin, "category.create", slug)
+    return doc
+
+
+@router.put("/categories/{slug}")
+async def update_category(slug: str, body: CategoryIn, admin: dict = Depends(require_admin)):
+    r = await db.categories.update_one({"slug": slug[:80], "deleted": {"$ne": True}}, {"$set": body.model_dump()})
+    if not r.matched_count:
+        raise HTTPException(404, "Category nahi mili")
+    await audit(admin, "category.update", slug, body.model_dump())
+    return {"ok": True}
+
+
+@router.delete("/categories/{slug}")
+async def delete_category(slug: str, admin: dict = Depends(require_admin)):
+    if await db.products.count_documents({"category": slug[:80], "is_deleted": {"$ne": True}}):
+        raise HTTPException(409, "Is category mein products hain. Pehle unhe doosri category mein move kariye.")
+    await db.categories.update_one({"slug": slug[:80]}, {"$set": {"deleted": True, "active": False,
+                                                                  "slug": f"deleted-{new_id()[:8]}-{slug[:60]}"}})
+    await audit(admin, "category.delete", slug)
+    return {"ok": True}
+
+
+# ---------- Reviews ----------
+@router.get("/reviews")
+async def admin_reviews(status: Literal["pending", "approved", "hidden"] = "pending", page: int = Query(1, ge=1, le=1000)):
+    items = await db.reviews.find({"status": status}, {"_id": 0, "ip": 0}).sort("at", -1) \
+        .skip((page - 1) * 30).limit(30).to_list(30)
+    return {"items": items, "pending": await db.reviews.count_documents({"status": "pending"})}
+
+
+class ReviewStatusIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["approved", "hidden", "deleted"]
+
+
+@router.patch("/reviews/{rid}")
+async def moderate_review(rid: str, body: ReviewStatusIn, admin: dict = Depends(require_admin)):
+    r = await db.reviews.update_one({"id": rid[:36]}, {"$set": {"status": body.status, "moderated_at": now_iso()}})
+    if not r.matched_count:
+        raise HTTPException(404, "Review nahi mila")
+    await audit(admin, f"review.{body.status}", rid)
+    return {"ok": True}
+
+
+class SizeGuideIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = False
+    columns: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]] = Field(default_factory=list, max_length=10)
+    rows: list[list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]]] = Field(default_factory=list, max_length=30)
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+
+
 class SettingsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     whatsapp_number: Annotated[str, StringConstraints(pattern=r"^(91[6-9][0-9]{9})?$")] = ""
@@ -477,6 +554,10 @@ class SettingsIn(BaseModel):
     free_shipping_above: int = Field(0, ge=0, le=1_000_000)
     low_stock_threshold: int = Field(3, ge=0, le=100)
     dispatch_days: int = Field(2, ge=0, le=30)
+    hero_image: Annotated[str, StringConstraints(pattern=r"^([0-9a-f\-]{36})?$")] = ""
+    store_address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    store_hours: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    size_guide: SizeGuideIn = Field(default_factory=SizeGuideIn)
 
 
 @router.get("/settings")
