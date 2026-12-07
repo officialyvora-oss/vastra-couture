@@ -81,10 +81,14 @@ async def shipping_quote(pincode: str, lines: list[dict], subtotal_after_discoun
 async def reserve(lines: list[dict]) -> bool:
     done = []
     for l in lines:
-        async with product_lock(l["product_id"]):
-            r = await db.products.update_one(
-                {"id": l["product_id"], "variants": {"$elemMatch": {"id": l["variant_id"], "stock": {"$gte": l["qty"]}}}},
-                {"$inc": {"variants.$.stock": -l["qty"]}})
+        try:
+            async with product_lock(l["product_id"]):
+                r = await db.products.update_one(
+                    {"id": l["product_id"], "variants": {"$elemMatch": {"id": l["variant_id"], "stock": {"$gte": l["qty"]}}}},
+                    {"$inc": {"variants.$.stock": -l["qty"]}})
+        except Exception:
+            await release(done)
+            raise
         if r.modified_count != 1:
             await release(done)
             return False
@@ -173,6 +177,7 @@ async def _finalize_claimed(co: dict, prev: dict, payment_id: str, source: str, 
         "created_at": now_iso(),
     }
     await db.orders.insert_one(order.copy())
+    state["reserved_again"] = False  # stock now belongs to the created order
     await db.checkouts.update_one({"id": co["id"]}, {"$set": {"status": "completed", "order_id": order["id"]}})
     await db.payment_events.insert_one({"id": new_id(), "event": "confirmed", "checkout_id": co["id"],
                                         "order_id": order["id"], "source": source, "at": now_iso()})

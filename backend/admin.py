@@ -305,8 +305,11 @@ async def order_status(oid: str, body: StatusIn, admin: dict = Depends(require_a
     await audit(admin, "order.status", oid, {"to": body.status})
     if body.status == "packed" and shiprocket_ready():
         try:
-            await push_shipment(oid)
+            sh = await push_shipment(oid)
             await audit(admin, "order.push_shipment", oid)
+            if not sh.get("awb"):
+                await shipment_alert(oid, "Order reached Shiprocket but no courier/AWB was assigned.")
+                return {"ok": True, "warning": "Status updated, lekin courier/AWB abhi assign nahi hua. Order page se 'Assign AWB' try karein."}
         except HTTPException as e:
             await shipment_alert(oid, f"Could not send order to Shiprocket: {e.detail}")
             return {"ok": True, "warning": f"Status updated, lekin shipment push nahi hua: {e.detail}"}

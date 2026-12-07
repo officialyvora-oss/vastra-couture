@@ -248,14 +248,25 @@ async def razorpay_webhook(request: Request, x_razorpay_signature: str | None = 
     if co and event in ("payment.captured", "payment.authorized", "order.paid"):
         try:
             await finalize(co, ent["id"], "webhook")
-        except HTTPException:
-            pass
+        except HTTPException as exc:
+            if exc.status_code < 500:
+                return {"ok": True}
+            await _retry_later(x_razorpay_event_id)
+        except Exception:
+            await _retry_later(x_razorpay_event_id)
     elif co and event == "payment.failed":
         await db.payment_events.insert_one({"id": new_id(), "event": "failed", "checkout_id": co["id"],
                                             "source": "webhook", "at": now_iso()})
     elif event and event.startswith("refund."):
         await db.payment_events.insert_one({"id": new_id(), "event": event, "at": now_iso()})
     return {"ok": True}
+
+
+async def _retry_later(event_id: str | None):
+    # Forget the dedupe marker and fail so Razorpay redelivers the webhook.
+    if event_id:
+        await db.webhook_events.delete_one({"event_id": f"rzp:{event_id}"})
+    raise HTTPException(503, "temporary failure")
 
 
 @router.post("/webhooks/courier-updates")

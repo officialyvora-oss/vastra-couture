@@ -19,8 +19,15 @@ Full e-commerce site for Vastra Couture (Moni Mishra, @vastra_couture_24) — In
 - Security: headers, CSRF, origin check, body size/depth limits, rate limits, honeypots, generic errors, audit/security/payment logs, admin failed-login alerts.
 - Fixes after review: finalize never stuck/handles cancelled checkouts; network errors release stock; setup-email failure surfaced.
 
+## Iteration 3 (Dec 2026)
+- No language toggle: English site with Hindi accent headings (Martel); tagline highlighted in hero/header/footer; gold-recoloured logo (public/logo-gold.png).
+- Boutique section with Google Map embed (home + contact), address editable in settings.
+- Product reviews (submit -> admin moderation -> published, stars summary).
+- Admin: categories CRUD, reviews moderation, banner photo upload, editable optional size guide (global + per product), shipment failure alerts, session keep-alive.
+- New pages: /faqs, /fabric-care; returns & exchange policy. No stock/generated images on storefront.
+
 ## Backlog / P1
 - Add RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET / RAZORPAY_WEBHOOK_SECRET, SHIPROCKET_EMAIL / SHIPROCKET_PASSWORD / SHIPROCKET_WEBHOOK_TOKEN; register webhooks (/api/webhooks/razorpay, /api/webhooks/courier-updates).
-- Admin session keep-alive while editing long forms; Shiprocket failure alerts to admin; cancel Shiprocket shipment on order cancel; coupon reservation at checkout; refund cap inside lock.
+- Customer accounts (order history, saved addresses) — user earlier chose no login; confirm. Purge reviews on customer data delete; review pagination; cancel Shiprocket shipment on order cancel; coupon reservation at checkout; refund cap inside lock.
 - Hindi translations for policy page bodies; CSP/frame headers for frontend HTML at hosting level; CAPTCHA; mobile OTP (SMS provider).
 - Remove test admin (qa-admin@vastracouture-qa.com) and BOT_BLOCK_HEADLESS=true before production.
